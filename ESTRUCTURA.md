@@ -1,7 +1,7 @@
 # Estructura · Topohit Escritorio
 
 Qué hay en cada carpeta de la app de escritorio y **por qué** está ahí. Base:
-`TheLibrary/normas/estructura-base.md`. Si se crea, se mueve o se borra una carpeta, se cambia aquí en el
+`clase/estructura-base.md` del repo [conocimiento](https://github.com/BorjaD-Dev/conocimiento). Si se crea, se mueve o se borra una carpeta, se cambia aquí en el
 mismo commit.
 
 Actualizado: 02/12/2026.
