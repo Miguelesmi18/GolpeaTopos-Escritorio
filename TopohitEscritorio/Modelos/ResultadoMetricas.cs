@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 
 namespace TopohitEscritorio.Modelos
 {
@@ -17,10 +17,12 @@ namespace TopohitEscritorio.Modelos
         public string Valor { get; set; }
     }
 
-    // Una gráfica: su título y el nombre del PNG
+    // Una gráfica: su título, el nombre del PNG y el texto de "qué muestra y cómo se lee"
+    // (sin conclusiones, como pide el reto)
     public class GraficaMetrica
     {
         public string Titulo { get; set; }
         public string Archivo { get; set; }
+        public string Lectura { get; set; }
     }
 }

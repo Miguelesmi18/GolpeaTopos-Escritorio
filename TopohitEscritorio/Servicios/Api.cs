@@ -14,7 +14,6 @@ namespace TopohitEscritorio.Servicios
     public static class Api
     {
         // Dirección de la API. Es el perfil "http" de launchSettings.json.
-        // Cuando subáis la API al servidor, solo hay que cambiar ESTA línea.
         private const string DIRECCION = "http://localhost:5110/";
 
         private static HttpClient client = CrearCliente();

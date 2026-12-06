@@ -1,4 +1,4 @@
-﻿# Golpea Topos · App de escritorio (Topohit)
+# Golpea Topos · App de escritorio (Topohit)
 
 Panel para educadoras y administradores del juego Topohit. Windows Forms (.NET Framework 4.8) que se conecta
 a la Web API ([ASP.NET-Core-Web-API-Topohit](https://github.com/TankistyT80/ASP.NET-Core-Web-API-Topohit)) con `HttpClient`.
@@ -62,12 +62,14 @@ a la Web API ([ASP.NET-Core-Web-API-Topohit](https://github.com/TankistyT80/ASP.
 - Cómo funciona (`Servicios/Metricas.cs`):
   1. Pide las partidas a la API (`GET api/sesiones/todas`) y las guarda en un JSON en la carpeta temporal.
   2. Ejecuta `Python/metricas_escritorio.py`, que se copia junto al `.exe`.
-  3. El script deja 11 gráficas en PNG y `resultado.json` con 15 tarjetas.
+  3. El script deja 8 gráficas en PNG y `resultado.json` con 15 tarjetas y, por cada gráfica, su texto de «cómo se lee»
+     (sale debajo de la gráfica; sin conclusiones, como pide el reto).
   4. Haciendo clic en una gráfica se ve en grande.
+- El código, los modelos y cada gráfica están explicados en `Topohit-Android-/metricas/EXPLICACION.md`.
 - `Python/analisis.py` es una **copia** de `Topohit-Android-/metricas/03_analisis.py`: si se cambia uno, hay que
   cambiar el otro.
 - **Datos del modelo:** las métricas y gráficas salen de las partidas **reales**. El modelo necesita muchos jugadores:
-  mientras haya menos de 50 reales, se entrena con las 400 sesiones simuladas (`Python/sesiones_simuladas.csv`).
+  mientras haya menos de 50 reales, se entrena con las 500 sesiones simuladas (`Python/sesiones_simuladas.csv`).
   La tarjeta «Modelo entrenado con» dice cuáles se han usado.
 - **Hace falta Python** en el ordenador, con las librerías del proyecto. Lo más fácil: doble clic en
   **`instalar_librerias.bat`** (en esta carpeta): instala Python 3.13 con winget si no está, las librerías y comprueba

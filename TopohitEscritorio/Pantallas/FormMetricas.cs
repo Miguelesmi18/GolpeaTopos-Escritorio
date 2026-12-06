@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
@@ -109,8 +109,8 @@ namespace TopohitEscritorio.Pantallas
             }
         }
 
-        // Dos gráficas por fila (cada una ya lleva su título dentro de la imagen, como en el PDF).
-        // Al hacer clic se abre en grande (el árbol no se lee en pequeño)
+        // Dos gráficas por fila (cada una ya lleva su título dentro de la imagen).
+        // Debajo, el texto de cómo se lee (sin conclusiones). Al hacer clic se abre en grande.
         private void PintarGraficas(ResultadoMetricas resultado)
         {
             foreach (GraficaMetrica g in resultado.Graficas)
@@ -125,12 +125,20 @@ namespace TopohitEscritorio.Pantallas
                 imagen.Image = CargarImagen(Path.Combine(Metricas.Carpeta, g.Archivo));
                 imagen.SizeMode = PictureBoxSizeMode.Zoom;
                 imagen.Location = new Point(10, 10);
-                imagen.Size = new Size(518, 358);
+                imagen.Size = new Size(518, 318);
                 imagen.Cursor = Cursors.Hand;
                 imagen.Tag = g.Titulo;
                 imagen.Click += new EventHandler(imagen_Click);
 
-                caja.Controls.Add(imagen);
+                Label lectura = new Label();
+                lectura.Text = g.Lectura;
+                lectura.Font = new Font("Segoe UI", 8.5F, FontStyle.Italic);
+                lectura.ForeColor = Ui.Gris;
+                lectura.Location = new Point(10, 332);
+                lectura.Size = new Size(518, 38);
+
+                caja.Controls.Add(imagen);       // la imagen va la primera: VaciarPaneles la busca en Controls[0]
+                caja.Controls.Add(lectura);
                 flpGraficas.Controls.Add(caja);
             }
         }

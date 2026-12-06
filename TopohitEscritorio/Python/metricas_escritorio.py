@@ -1,32 +1,39 @@
 # =====================================================================
 #  TOPOHIT · Métricas · Pantalla «Métricas» del escritorio (todos los jugadores)
-#  El escritorio pide las partidas a la API (GET api/sesiones/todas), las guarda en un JSON y
-#  ejecuta este script:
-#      python metricas_escritorio.py <partidas.json> <carpeta_de_salida>
-#  En la carpeta de salida deja:
-#   - las gráficas en PNG;
-#   - resultado.json con las tarjetas (número y título) y la lista de gráficas.
-#  Sin textos de conclusiones (lo pide el PDF de Métricas).
 #
-#  Las métricas y las gráficas salen de las partidas REALES de Infinito.
-#  El modelo de abandono necesita muchos jugadores: si todavía hay menos de 50 reales (o casi
-#  todos vuelven o casi ninguno), se entrena con las sesiones simuladas (sesiones_simuladas.csv,
-#  hechas con 02_simulacion.py) y la tarjeta «Modelo entrenado con» lo dice.
+#  QUÉ HACE: es el "puente" entre el escritorio (C#) y analisis.py.
+#   1. El escritorio pide las partidas a la API (GET api/sesiones/todas), las guarda en un
+#      JSON y ejecuta:   python metricas_escritorio.py <partidas.json> <carpeta_de_salida>
+#   2. Este script calcula las métricas y las gráficas con las funciones de analisis.py.
+#   3. Deja en la carpeta de salida las gráficas en PNG y resultado.json, que el
+#      escritorio lee para pintar las tarjetas y las gráficas (Servicios/Metricas.cs).
 #
-#  analisis.py es una copia de Topohit-Android-/metricas/03_analisis.py: si se cambia uno,
-#  hay que cambiar el otro.
+#  POR QUÉ ASÍ: los cálculos se escriben una sola vez (en analisis.py) y aquí solo se
+#  adaptan los datos de la API. analisis.py es una COPIA de Topohit-Android-/metricas/
+#  03_analisis.py: si se cambia uno, hay que cambiar el otro.
+#
+#  OJO: las métricas y las gráficas salen de las partidas REALES. Pero el modelo
+#  necesita muchos niños para aprender: mientras haya menos de 50 reales, se entrena con
+#  las sesiones simuladas (sesiones_simuladas.csv) y la tarjeta «Modelo entrenado con» lo dice.
+#  Sin textos de conclusiones en la pantalla: el reto lo prohíbe.
 # =====================================================================
 
 import os
 import sys
 import json
 
-# Paso 1: Pandas - Las partidas reales que manda el escritorio
+# ---------------------------------------------------------------------
+# Paso 1: Pandas - Leer las partidas reales que manda el escritorio
+# ---------------------------------------------------------------------
+# QUÉ HACE: abre el JSON de la API, se queda con el modo Infinito y cambia los nombres de
+#   las columnas (la API los da en camelCase: sessionId) a los de la tabla SESION (session_id).
+# POR QUÉ: analisis.py trabaja con los nombres de la tabla SESION, igual que el CSV simulado.
+#   Así las mismas funciones sirven para los datos reales y para los simulados.
 import pandas as pd
 import analisis
 
 MINIMO_JUGADORES_REALES = 50
-MINIMO_POR_CLASE = 5          # jugadores que vuelven y que no, como mínimo, para poder entrenar
+MINIMO_POR_CLASE = 5          # niños que vuelven y que no, como mínimo, para poder entrenar
 
 
 def cargar_reales(ruta_json, carpeta):
@@ -39,13 +46,18 @@ def cargar_reales(ruta_json, carpeta):
                             "molesEscaped": "moles_escaped", "maxCombo": "max_combo",
                             "goldenHits": "golden_hits", "avgReactionMs": "avg_reaction_ms",
                             "helpClicks": "help_clicks"})
-    # Se guarda en CSV para cargarlo igual que las simuladas (analisis.cargar)
+    # Se guarda en CSV para cargarlo con analisis.cargar(), que también lo limpia
     ruta_csv = os.path.join(carpeta, "partidas_reales.csv")
     df.to_csv(ruta_csv, index=False)
     return analisis.cargar(ruta_csv)
 
 
-# Paso 2: Scikit-learn - ¿Hay bastantes jugadores reales para el modelo?
+# ---------------------------------------------------------------------
+# Paso 2: ¿Hay bastantes niños reales para entrenar el modelo?
+# ---------------------------------------------------------------------
+# QUÉ HACE: devuelve True si hay al menos 50 niños reales y al menos 5 que vuelven y 5 que no.
+# POR QUÉ: con pocos niños el modelo "aprende" casualidades, y si todos vuelven (o ninguno)
+#   no hay nada que aprender. En ese caso usamos las sesiones simuladas.
 def hay_bastantes(jugadores):
     vuelven = int(jugadores["returning_player"].sum())
     no_vuelven = len(jugadores) - vuelven
@@ -53,22 +65,24 @@ def hay_bastantes(jugadores):
             and no_vuelven >= MINIMO_POR_CLASE)
 
 
-# Paso 3: Guardar las gráficas y las tarjetas para el escritorio
+# ---------------------------------------------------------------------
+# Paso 3: Preparar lo que enseña la pantalla
+# ---------------------------------------------------------------------
+# Título de cada gráfica en la pantalla (el nombre es el del PNG que hace analisis.py)
 NOMBRES = {
     "duracion": "Duración de las partidas",
-    "puntuaciones": "Puntuaciones por dificultad",
-    "errores_dificultad": "Errores y abandonos por dificultad",
-    "intentos_puntuacion": "Intentos y puntuación",
+    "toques_puntos": "Toques y puntuación",
     "actividad_diaria": "Actividad diaria (DAU)",
-    "abandono_ayudas": "Abandono según las ayudas",
-    "abandono_errores": "Abandono según los errores por minuto",
+    "abandonadas_dificultad": "Partidas dejadas a medias por dificultad",
+    "partidas_por_nino": "Partidas por niño",
     "matriz_confusion": "Modelo: matriz de confusión",
-    "curva_roc": "Modelo: curva ROC",
     "importancias": "Modelo: importancia de las variables",
     "arbol": "Modelo: árbol de decisión",
 }
 
 
+# QUÉ HACE: la lista de tarjetas de arriba de la pantalla (un número y su título).
+# POR QUÉ: son las métricas derivadas y los indicadores del modelo que pide el reto.
 def tarjetas(metricas, resultado, origen):
     return [
         {"titulo": "Jugadores", "valor": str(metricas["player_count"])},
@@ -84,11 +98,16 @@ def tarjetas(metricas, resultado, origen):
         {"titulo": "Modelo · accuracy", "valor": str(resultado["accuracy"])},
         {"titulo": "Modelo · precision", "valor": str(resultado["precision"])},
         {"titulo": "Modelo · recall", "valor": str(resultado["recall"])},
-        {"titulo": "Modelo · ROC-AUC", "valor": str(resultado["roc_auc"])},
         {"titulo": "Modelo entrenado con", "valor": origen},
     ]
 
 
+# ---------------------------------------------------------------------
+# Paso 4: Todo junto
+# ---------------------------------------------------------------------
+# QUÉ HACE: lee las partidas reales, calcula las métricas, entrena el modelo (con datos
+#   reales o simulados), guarda cada gráfica en PNG y escribe resultado.json con las
+#   tarjetas y, por cada gráfica, su título, su archivo y su texto de "cómo se lee".
 def main(ruta_json, carpeta):
     os.makedirs(carpeta, exist_ok=True)
     df = cargar_reales(ruta_json, carpeta)
@@ -109,7 +128,7 @@ def main(ruta_json, carpeta):
         archivo = nombre + ".png"
         fig.savefig(os.path.join(carpeta, archivo), dpi=90, bbox_inches="tight")
         analisis.plt.close(fig)
-        graficas.append({"titulo": NOMBRES[nombre], "archivo": archivo})
+        graficas.append({"titulo": NOMBRES[nombre], "archivo": archivo, "lectura": analisis.LECTURA[nombre]})
 
     datos = {"tarjetas": tarjetas(metricas, resultado, origen), "graficas": graficas}
     with open(os.path.join(carpeta, "resultado.json"), "w", encoding="utf-8") as archivo:
